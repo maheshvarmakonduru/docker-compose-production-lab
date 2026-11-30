@@ -29,3 +29,11 @@ jobs:
 
       - name: Build backend Docker image
         run: docker build -t compose-lab-backend:ci .
+
+      - name: Scan Docker image with Trivy
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          image-ref: compose-lab-backend:ci
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '0'
