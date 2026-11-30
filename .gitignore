@@ -1,0 +1,24 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# AWS CLI installer
+aws/
+awscliv2.zip
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
