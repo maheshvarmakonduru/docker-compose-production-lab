@@ -15,6 +15,10 @@ jobs:
     name: Validate Docker Compose
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      security-events: write
+
     env:
       POSTGRES_DB: ci_test_db
       POSTGRES_USER: ci_test_user
@@ -34,6 +38,13 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: compose-lab-backend:ci
-          format: table
+          format: sarif
+          output: trivy-results.sarif
           severity: HIGH,CRITICAL
           exit-code: '0'
+
+      - name: Upload Trivy results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-container-scan
