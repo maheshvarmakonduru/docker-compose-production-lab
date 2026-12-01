@@ -1,0 +1,116 @@
+
+name: Trivy Container Security Scan
+description: Scan a Docker image, upload SARIF results, and publish a PR vulnerability report.
+
+inputs:
+  image-ref:
+    description: Docker image to scan
+    required: true
+
+  severity:
+    description: Vulnerability severity levels
+    required: false
+    default: HIGH,CRITICAL
+
+  exit-code:
+    description: Exit code when vulnerabilities are found
+    required: false
+    default: '0'
+
+  github-token:
+    description: GitHub token for uploading reports and commenting on PRs
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Scan image with Trivy (SARIF)
+      uses: aquasecurity/trivy-action@v0.36.0
+      with:
+        image-ref: ${{ inputs.image-ref }}
+        format: sarif
+        output: trivy-results.sarif
+        severity: ${{ inputs.severity }}
+        exit-code: ${{ inputs.exit-code }}
+
+    - name: Upload SARIF to GitHub Security
+      if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: trivy-results.sarif
+        category: trivy-container-scan
+        token: ${{ inputs.github-token }}
+
+    - name: Scan image with Trivy (table)
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      uses: aquasecurity/trivy-action@v0.36.0
+      with:
+        image-ref: ${{ inputs.image-ref }}
+        format: table
+        output: trivy-results.txt
+        severity: ${{ inputs.severity }}
+        exit-code: ${{ inputs.exit-code }}
+
+    
+    - name: Publish Trivy report on PR
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      uses: actions/github-script@v8
+      env:
+        IMAGE_REF: ${{ inputs.image-ref }}
+        SEVERITY: ${{ inputs.severity }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('fs');
+
+          const report = fs.existsSync('trivy-results.txt')
+            ? fs.readFileSync('trivy-results.txt', 'utf8').trim()
+            : '';
+
+          const marker = '<!-- trivy-container-scan -->';
+
+          const body = [
+            marker,
+            '## 🛡️ Trivy Container Security Report',
+            '',
+            `**Image:** \`${process.env.IMAGE_REF}\``,
+            `**Severity:** ${process.env.SEVERITY}`,
+            '',
+            report
+              ? '<details open><summary>Vulnerability report</summary>\n\n```text\n' +
+                report.slice(0, 45000) +
+                '\n```\n\n</details>'
+              : 'No HIGH or CRITICAL vulnerabilities detected.',
+            '',
+            '_Automated container vulnerability scan by Trivy._'
+          ].join('\n');
+
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+
+          const { data: comments } = await github.rest.issues.listComments({
+            owner,
+            repo,
+            issue_number
+          });
+
+          const existing = comments.find(comment =>
+            comment.body.includes(marker)
+          );
+
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: existing.id,
+              body
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body
+            });
+          }
+

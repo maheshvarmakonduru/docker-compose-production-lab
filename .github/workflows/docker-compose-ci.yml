@@ -15,6 +15,11 @@ jobs:
     name: Validate Docker Compose
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+
     env:
       POSTGRES_DB: ci_test_db
       POSTGRES_USER: ci_test_user
@@ -29,3 +34,11 @@ jobs:
 
       - name: Build backend Docker image
         run: docker build -t compose-lab-backend:ci .
+
+      - name: Run Trivy security scan
+        uses: ./.github/actions/trivy-scan
+        with:
+          image-ref: compose-lab-backend:ci
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
