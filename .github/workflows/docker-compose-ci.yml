@@ -18,6 +18,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      pull-requests: write
 
     env:
       POSTGRES_DB: ci_test_db
@@ -34,17 +35,10 @@ jobs:
       - name: Build backend Docker image
         run: docker build -t compose-lab-backend:ci .
 
-      - name: Scan Docker image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
+      - name: Run Trivy security scan
+        uses: ./.github/actions/trivy-scan
         with:
           image-ref: compose-lab-backend:ci
-          format: sarif
-          output: trivy-results.sarif
           severity: HIGH,CRITICAL
           exit-code: '0'
-
-      - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-results.sarif
-          category: trivy-container-scan
+          github-token: ${{ secrets.GITHUB_TOKEN }}
