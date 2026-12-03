@@ -1,1 +1,2 @@
 Application is broken
+Added logging
