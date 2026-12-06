@@ -1,0 +1,55 @@
+
+[project]
+name = "compose-lab-backend"
+version = "1.0.0"
+description = "Production-style Python backend for Docker Compose CI/CD learning"
+authors = [
+    { name = "Mahesh Varma Konduru", email = "mvarma0293@gmail.com" }
+]
+readme = "README.md"
+requires-python = ">=3.14,<4.0"
+dependencies = [
+    "psycopg[binary] (>=3.3.9,<4.0.0)"
+]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "pytest",
+    "pytest-cov",
+    "mypy",
+    "pre-commit"
+]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+include = ["src/**/*.py"]
+line-length = 88
+target-version = "py314"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "TRY",
+    "BLE",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.14"
+mypy_path = "src"
+files = ["src"]
+strict = true
+warn_unused_configs = true

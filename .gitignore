@@ -22,3 +22,21 @@ venv/
 
 # OS files
 .DS_Store
+
+# Python type checking
+.mypy_cache/
+
+# Ruff cache
+.ruff_cache/
+
+# Coverage reports
+htmlcov/
+coverage.xml
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Pre-commit cache
+.pre-commit-cache/
