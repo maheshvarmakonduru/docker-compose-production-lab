@@ -1,9 +1,12 @@
 services:
   backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: compose-lab-backend:test
     restart: unless-stopped
     mem_limit: 128m
     cpus: 0.5
-    image: compose-lab-backend:v1.5
     container_name: compose-backend
     expose:
       - "8080"
@@ -11,7 +14,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       db:
         condition: service_healthy
