@@ -1,3 +1,0 @@
-Application is broken
-Added logging
-Added health endpoint
