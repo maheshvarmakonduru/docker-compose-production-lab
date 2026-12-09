@@ -18,3 +18,13 @@ env
 
 .pytest_cache
 .coverage
+
+.mypy_cache
+.ruff_cache
+htmlcov
+coverage.xml
+build
+dist
+*.egg-info
+.pre-commit-cache
+tests/

@@ -1,58 +1,55 @@
-
 # Stage 1: Builder
-FROM python@sha256:e4bc83a3314d078d651f06c8440e9a03ba892ee2f6577437f174abd8731fb343 AS builder
+FROM python@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 AS builder
 
-# Apply OS security updates
 USER root
-RUN apt-get update && \
-    apt-get upgrade -y && \
-    rm -rf /var/lib/apt/lists/*
 
-WORKDIR /build
-
-# Create Python virtual environment
-RUN python -m venv /opt/venv
-
-ENV PATH="/opt/venv/bin:$PATH"
-
-# Install application dependencies
-COPY requirements.txt .
-
-RUN pip install --no-cache-dir -r requirements.txt
-
-
-# Stage 2: Runtime
-FROM python@sha256:e4bc83a3314d078d651f06c8440e9a03ba892ee2f6577437f174abd8731fb343 AS runtime
-
-# Apply OS security updates
-USER root
 RUN apt-get update && \
     apt-get upgrade -y && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-ENV PATH="/opt/venv/bin:$PATH"
+ENV POETRY_VIRTUALENVS_IN_PROJECT=true \
+    POETRY_NO_INTERACTION=1 \
+    POETRY_CACHE_DIR=/tmp/poetry-cache
 
-# Copy dependencies from builder stage
-COPY --from=builder /opt/venv /opt/venv
+RUN python -m pip install --no-cache-dir poetry==2.5.2
 
-# Create an unprivileged application user
+COPY pyproject.toml poetry.lock ./
+
+RUN poetry install --only main --no-root && \
+    rm -rf "$POETRY_CACHE_DIR"
+
+
+# Stage 2: Runtime
+FROM python@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 AS runtime
+
+USER root
+
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
 RUN groupadd --system app && \
     useradd --system --gid app --no-create-home \
-    --home-dir /app --shell /usr/sbin/nologin app && \
-    chown app:app /app
+    --home-dir /app --shell /usr/sbin/nologin app
 
-# Copy application with correct ownership
-COPY --chown=app:app app/app.py .
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONPATH="/app/src" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-# Run as non-root user
+COPY --from=builder --chown=app:app /app/.venv /app/.venv
+
+COPY --chown=app:app src/ ./src/
+
 USER app:app
 
 EXPOSE 8080
 
-# Application health check
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
- CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"
 
-CMD ["python", "app.py"]
+CMD ["python", "-m", "compose_lab_backend.main"]

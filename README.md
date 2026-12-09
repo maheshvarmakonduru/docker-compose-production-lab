@@ -1,27 +1,27 @@
 # Docker Compose Production-Style Application Lab
 
-A multi-container application demonstrating practical DevOps engineering practices using Docker, Docker Compose, Python, PostgreSQL, and Nginx.
+A production-style, multi-container application demonstrating practical DevOps and platform engineering practices using Docker, Docker Compose, Python, PostgreSQL, Nginx, and GitHub Actions.
 
-This project was built as a hands-on engineering lab to explore containerization, service communication, application health checks, persistent storage, resource management, security hardening, and container image vulnerability scanning.
+This project is a hands-on engineering lab covering application containerization, dependency management, service communication, automated testing, health checks, persistent storage, resource management, container security, and image vulnerability scanning.
 
 ## Architecture
 
 ```text
-                 Client
-                   |
-                   v
-              Nginx Proxy
-               Port 8087
-                   |
-                   v
-             Python Backend
-               Port 8080
-                   |
-                   v
-              PostgreSQL
-               Port 5432
-                   |
-                   v
+                  Client
+                    |
+                    v
+               Nginx Proxy
+                Port 8087
+                    |
+                    v
+              Python Backend
+                Port 8080
+                    |
+                    v
+               PostgreSQL
+                Port 5432
+                    |
+                    v
              Persistent Volume
 ```
 
@@ -40,9 +40,13 @@ This project was built as a hands-on engineering lab to explore containerization
 | Docker | Application containerization |
 | Docker Compose | Multi-container orchestration |
 | Python | Backend application |
+| Poetry | Dependency and project management |
 | PostgreSQL | Relational database |
 | Nginx | Reverse proxy |
-| Linux | Container host environment |
+| Pytest | Automated testing |
+| Ruff | Python linting and formatting |
+| Mypy | Static type checking |
+| GitHub Actions | CI automation |
 | Trivy | Container image vulnerability scanning |
 | Git and GitHub | Version control and source management |
 
@@ -50,13 +54,24 @@ This project was built as a hands-on engineering lab to explore containerization
 
 ```text
 compose-lab/
-├── app/
-│   └── app.py
+├── src/
+│   └── compose_lab_backend/
+│       ├── __init__.py
+│       ├── database.py
+│       ├── handlers.py
+│       └── main.py
+├── tests/
 ├── nginx/
 │   └── default.conf
+├── .github/
+│   ├── actions/
+│   │   └── trivy-scan/
+│   └── workflows/
+│       └── docker-compose-ci.yml
 ├── Dockerfile
 ├── compose.yaml
-├── requirements.txt
+├── pyproject.toml
+├── poetry.lock
 ├── .dockerignore
 ├── .gitignore
 └── README.md
@@ -64,12 +79,14 @@ compose-lab/
 
 ## Services
 
-### 1. Backend
+### 1. Python Backend
 
-- Python application running inside a Docker container.
-- Exposes application endpoints on port 8080 internally.
-- Includes an application health endpoint.
-- Connects to PostgreSQL.
+- Modular Python application under `src/compose_lab_backend/`.
+- Runs on port 8080 inside the container.
+- Uses Psycopg to communicate with PostgreSQL.
+- Provides `/health` and `/employees` endpoints.
+- Runs as a dedicated non-root application user.
+- Uses production dependencies installed from the Poetry lockfile.
 
 ### 2. PostgreSQL
 
@@ -84,6 +101,21 @@ compose-lab/
 - Accepts incoming traffic on host port 8087.
 - Forwards requests to the backend service.
 - Uses a custom Nginx configuration.
+
+## Python Dependency Management
+
+This project uses Poetry to manage application dependencies through pyproject.toml and poetry.lock.
+
+- `pyproject.toml` defines project metadata, dependencies, and development tools.
+- `poetry.lock` records the resolved dependency versions.
+- Development dependencies include Ruff, Pytest, pytest-cov, Mypy, and pre-commit.
+- The Docker builder installs only production dependencies using:
+
+```bash
+poetry install --only main --no-root
+```
+
+The runtime image receives the installed virtual environment and application source code, without requiring Poetry or development dependencies.
 
 ## Getting Started
 
@@ -140,6 +172,15 @@ docker compose ps
 curl -i http://localhost:8087/health
 ```
 
+Expected response:
+
+```json
+{
+  "status": "healthy",
+  "database": "connected"
+}
+```
+
 ### 6. Test the application endpoint
 
 ```bash
@@ -152,22 +193,37 @@ curl -i http://localhost:8087/employees
 docker compose logs -f
 ```
 
+## CI and Code Quality
+
+GitHub Actions automates the Python quality checks and Docker image validation.
+
+The workflow includes:
+
+- Installing the project dependencies with Poetry.
+- Running Ruff lint checks.
+- Checking Python formatting.
+- Running Mypy static type checks.
+- Running Pytest with coverage reporting.
+- Validating the Docker Compose configuration.
+- Building the backend Docker image.
+- Scanning the image with Trivy for HIGH and CRITICAL vulnerabilities.
+
 ## Engineering Practices Demonstrated
 
 ### Containerization
 
-- Custom Dockerfile for the Python application.
-- Multi-stage image build.
-- Image tagging and version management.
+- Multi-stage Docker builds.
+- Poetry-based dependency installation.
 - Docker build context optimization using `.dockerignore`.
+- Production and development dependency separation.
 
 ### Container Security
 
 - Non-root application user.
-- Read-only secret file mounts in Docker labs.
-- Environment file exclusion through `.gitignore`.
+- Pinned Python base image by digest.
+- Reduced runtime image contents.
 - Container image vulnerability scanning using Trivy.
-- Review of operating system package vulnerabilities.
+- Environment file exclusion through `.gitignore` and `.dockerignore`.
 
 ### Application Reliability
 
@@ -175,7 +231,7 @@ docker compose logs -f
 - Service dependency management.
 - Restart policies.
 - PostgreSQL health monitoring.
-- Application health endpoint.
+- Database-aware application health endpoint.
 
 ### Networking and Storage
 
@@ -223,17 +279,16 @@ docker compose restart
 
 ## Future Improvements
 
-- Automated CI/CD using GitHub Actions.
-- Automated Python unit and integration testing.
-- Docker image publishing to Amazon ECR.
-- Infrastructure provisioning using Terraform.
-- Kubernetes deployment on Amazon EKS.
-- GitOps deployment using Argo CD.
-- Monitoring and alerting using Prometheus and Grafana.
+- Publish the backend image to Amazon ECR.
+- Provision infrastructure using Terraform.
+- Deploy the application to Kubernetes on Amazon EKS.
+- Implement GitOps deployment using Argo CD.
+- Add monitoring and alerting using Prometheus and Grafana.
+- Expand integration and failure-recovery testing.
 
 ## Learning Objectives
 
-This project demonstrates hands-on experience with containerization, multi-container application deployment, Docker networking, persistent storage, security practices, health monitoring, and troubleshooting.
+This project demonstrates hands-on experience with containerization, multi-container application deployment, Python dependency management, automated testing, Docker networking, persistent storage, security practices, health monitoring, and troubleshooting.
 
 It is part of a broader Cloud, DevOps, SRE, and Platform Engineering portfolio.
 
