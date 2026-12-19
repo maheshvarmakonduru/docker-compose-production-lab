@@ -1,9 +1,9 @@
-
 import json
 import threading
 from http.server import HTTPServer
-from urllib.request import urlopen
 from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
 import pytest
 
@@ -24,32 +24,37 @@ def server():
 
 
 def test_health_healthy(server):
-    with patch("compose_lab_backend.handlers.check_database", return_value=True):
-        with urlopen(f"{server}/health") as response:
-            assert response.status == 200
-            assert json.loads(response.read()) == {
-                "status": "healthy",
-                "database": "connected",
-            }
+    with (
+        patch("compose_lab_backend.handlers.check_database", return_value=True),
+        urlopen(f"{server}/health") as response,
+    ):
+        assert response.status == 200
+        assert json.loads(response.read()) == {
+            "status": "healthy",
+            "database": "connected",
+        }
 
 
 def test_health_unhealthy(server):
     with patch("compose_lab_backend.handlers.check_database", return_value=False):
-        with pytest.raises(Exception) as error:
+        with pytest.raises(HTTPError) as error:
             urlopen(f"{server}/health")
 
-        assert error.value.code == 503
+        with error.value:
+            assert error.value.code == 503
 
 
 def test_employees(server):
     employees = [(1, "Mahesh", "DevOps Engineer")]
 
-    with patch("compose_lab_backend.handlers.get_employees", return_value=employees):
-        with urlopen(f"{server}/employees") as response:
-            assert response.status == 200
-            assert json.loads(response.read()) == [
-                {"id": 1, "name": "Mahesh", "role": "DevOps Engineer"}
-            ]
+    with (
+        patch("compose_lab_backend.handlers.get_employees", return_value=employees),
+        urlopen(f"{server}/employees") as response,
+    ):
+        assert response.status == 200
+        assert json.loads(response.read()) == [
+            {"id": 1, "name": "Mahesh", "role": "DevOps Engineer"}
+        ]
 
 
 def test_unknown_endpoint(server):
@@ -65,10 +70,11 @@ def test_health_database_error(server):
         "compose_lab_backend.handlers.check_database",
         side_effect=psycopg.OperationalError("Database unavailable"),
     ):
-        with pytest.raises(Exception) as error:
+        with pytest.raises(HTTPError) as error:
             urlopen(f"{server}/health")
 
-        assert error.value.code == 503
+        with error.value:
+            assert error.value.code == 503
 
 
 def test_employees_database_error(server):
@@ -78,7 +84,8 @@ def test_employees_database_error(server):
         "compose_lab_backend.handlers.get_employees",
         side_effect=psycopg.OperationalError("Database unavailable"),
     ):
-        with pytest.raises(Exception) as error:
+        with pytest.raises(HTTPError) as error:
             urlopen(f"{server}/employees")
 
-        assert error.value.code == 500
+        with error.value:
+            assert error.value.code == 500
