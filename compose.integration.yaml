@@ -1,0 +1,44 @@
+
+services:
+  integration-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: integrationdb
+      POSTGRES_USER: integrationuser
+      POSTGRES_PASSWORD: integration-test-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U integrationuser -d integrationdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - integration-network
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+
+  integration-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: compose-lab-backend:integration-test
+    environment:
+      POSTGRES_HOST: integration-db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: integrationdb
+      POSTGRES_USER: integrationuser
+      POSTGRES_PASSWORD: integration-test-only
+    depends_on:
+      integration-db:
+        condition: service_healthy
+    networks:
+      - integration-network
+      - backend-access
+    ports:
+      - "127.0.0.1:18080:8080"
+
+networks:
+  integration-network:
+    internal: true
+
+  backend-access:
+    driver: bridge
