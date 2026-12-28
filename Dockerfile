@@ -1,5 +1,5 @@
 # Stage 1: Builder
-FROM python@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 AS builder
+FROM python@sha256:df4a11766eb1fc814c2c6ee97f40f2b1344721187b8ba625cd4339577823c1c3 AS builder
 
 USER root
 
@@ -22,7 +22,7 @@ RUN poetry install --only main --no-root && \
 
 
 # Stage 2: Runtime
-FROM python@sha256:4f5e968fa5626f4e8cd05b669f930d985d25643c98017d71e4a013f42c5debe0 AS runtime
+FROM python@sha256:df4a11766eb1fc814c2c6ee97f40f2b1344721187b8ba625cd4339577823c1c3 AS runtime
 
 USER root
 
